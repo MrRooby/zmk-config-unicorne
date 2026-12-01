@@ -1,0 +1,5 @@
+description: Synchronized LED effects for both halves (see src/led_fx.c)
+
+compatible: "zmk,behavior-led-fx"
+
+include: one_param.yaml

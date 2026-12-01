@@ -1,0 +1,80 @@
+menuconfig ZMK_KEYSTATS
+    bool "Per-key press counter"
+    depends on SETTINGS
+    depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+    help
+      Count presses for every key position and keep the counts in
+      persistent storage. On a split keyboard this runs on the central
+      half, which sees the key events of both halves.
+
+if ZMK_KEYSTATS
+
+config ZMK_KEYSTATS_SAVE_INTERVAL
+    int "Max seconds between flash saves while typing"
+    default 600
+    range 10 86400
+    help
+      Counts are written to flash at most once per interval while keys
+      are being pressed, and additionally whenever the keyboard goes
+      idle or to sleep. A hard power-off can lose up to this much
+      typing.
+
+config ZMK_KEYSTATS_BLE
+    bool "GATT service to read and edit the counters"
+    default y
+    depends on ZMK_BLE
+    help
+      Expose the counters to bonded hosts through an encrypted GATT
+      service that speaks newline-terminated JSON.
+
+endif
+
+menuconfig ZMK_LED_FX
+    bool "Synchronized LED effects (replaces RGB underglow)"
+    depends on !ZMK_RGB_UNDERGLOW
+    select LED_STRIP
+    select ZMK_LOW_PRIORITY_WORK_QUEUE
+    help
+      Drive the zmk,underglow LED strip with the &led_fx behavior:
+      solid orange, battery level, rainbow and breathing orange. Enable
+      it on both halves; the central half owns the state and keeps the
+      peripheral's animation in step with its own.
+
+if ZMK_LED_FX
+
+config ZMK_LED_FX_HUE
+    int "Hue of the orange modes (degrees)"
+    default 10
+    range 0 359
+
+config ZMK_LED_FX_BRT_START
+    int "Brightness after a settings reset (percent)"
+    default 30
+    range 10 100
+
+config ZMK_LED_FX_BRT_STEP
+    int "Brightness step (percent), also the minimum brightness"
+    default 10
+    range 1 50
+
+config ZMK_LED_FX_AUTO_OFF_IDLE
+    bool "Fade out while the keyboard is idle"
+    default y
+
+config ZMK_LED_FX_EXT_POWER
+    bool "Cut external power (VCC) while the LEDs are dark"
+    default y
+    depends on ZMK_EXT_POWER
+
+config ZMK_LED_FX_LIT_LATENCY
+    int "Split link peripheral latency while the LEDs are lit"
+    default 0
+    range 0 30
+    help
+      While lit, the central lowers the split link's peripheral latency
+      so the other half hears about changes within one connection
+      interval (7.5 ms) instead of up to ~230 ms. The radio cost is small
+      next to the LEDs themselves. When the LEDs go dark the link goes
+      back to ZMK_SPLIT_BLE_PREF_LATENCY.
+
+endif
